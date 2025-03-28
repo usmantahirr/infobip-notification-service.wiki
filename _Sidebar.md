@@ -13,8 +13,6 @@
 ## Development
 
 - [Contributing Guidelines](Contributing-Guidelines)
-- [Code of Conduct](CODE_OF_CONDUCT)
-- [Development Setup](Development-Setup)
 - [Testing Guide](Testing-Guide)
 
 ## Support
