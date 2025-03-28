@@ -3,15 +3,12 @@
 ## Getting Started
 
 - [Home](Home)
-- [Quick Start Guide](Quick-Start-Guide)
 - [Architecture Overview](Architecture-Overview)
 
 ## Documentation
 
 - [API Documentation](API-Documentation)
 - [Deployment Guide](Deployment-Guide)
-- [Configuration Guide](Configuration-Guide)
-- [Security Guide](Security-Guide)
 
 ## Development
 
