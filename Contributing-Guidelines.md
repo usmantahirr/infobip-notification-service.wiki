@@ -1,5 +1,3 @@
-# Contributing Guidelines
-
 Thank you for your interest in contributing to the Infobip Notification Service! This document provides guidelines and instructions for contributing to the project.
 
 ## Code of Conduct
