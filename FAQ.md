@@ -1,33 +1,43 @@
-# Frequently Asked Questions (FAQ)
+# Frequently Asked Questions
 
 ## General Questions
 
 ### What is the Infobip Notification Service?
 
-The Infobip Notification Service is a robust TypeScript-based service for sending various types of notifications (SMS, Email, WhatsApp) using Infobip's API. It provides a simple and secure way to integrate Infobip's messaging capabilities into your applications.
+The Infobip Notification Service is a TypeScript-based service that provides a simple and secure way to send email and SMS notifications using Infobip's API. It handles rate limiting, validation, error handling, and logging out of the box.
 
 ### What are the main features?
 
-- 📧 Email notifications with file attachments
-- 📱 SMS notifications
-- 💬 WhatsApp messaging
-- 🔒 Input validation using Zod
-- 📝 OpenAPI/Swagger documentation
-- 🚦 Rate limiting
-- 📊 Request logging
-- 🔍 Error handling and monitoring
+Current features:
+
+- Email notifications with file attachments
+- SMS notifications
+- Rate limiting
+- Input validation
+- Error handling
+- Logging
+- Security headers
+- CORS configuration
+
+Planned features:
+
+- Message queue integration
+- Database integration
+- Enhanced monitoring
+- Caching layer
+- Health check endpoints
 
 ### What are the system requirements?
 
-- Node.js v14 or higher
-- npm or yarn
-- An Infobip account with API credentials
-- Redis (for rate limiting and caching)
-- PostgreSQL (for data storage)
+- Node.js 18.x or later
+- npm 9.x or later
+- Infobip API credentials
+- (Optional) PostgreSQL 14.x or later
+- (Optional) Redis 6.x or later
 
-## Technical Questions
+## Installation & Setup
 
-### How do I get started with the service?
+### How do I install the service?
 
 1. Clone the repository:
 
@@ -42,19 +52,45 @@ The Infobip Notification Service is a robust TypeScript-based service for sendin
    npm install
    ```
 
-3. Configure environment variables:
-
+3. Set up environment:
    ```bash
    cp .env.example .env
    # Edit .env with your credentials
    ```
 
-4. Start the service:
-   ```bash
-   npm run dev
-   ```
+### What environment variables do I need to set?
 
-### How do I send an SMS notification?
+Required variables:
+
+```env
+# Application
+NODE_ENV=development
+PORT=3000
+
+# Infobip
+INFOBIP_API_KEY=your_api_key
+INFOBIP_BASE_URL=your_base_url
+INFOBIP_SENDER_EMAIL=your_verified_sender_email
+INFOBIP_SENDER_NUMBER=your_sender_number
+
+# Rate Limiting
+RATE_LIMIT_WINDOW=60000
+RATE_LIMIT_MAX_REQUESTS=100
+```
+
+Optional variables:
+
+```env
+# Database
+DATABASE_URL=postgresql://user:password@localhost:5432/notification_service
+
+# Redis
+REDIS_URL=redis://localhost:6379
+```
+
+## Usage
+
+### How do I send an email?
 
 ```javascript
 const { NotificationService } = require("infobip-notification-service");
@@ -64,213 +100,227 @@ const client = new NotificationService({
   baseUrl: "YOUR_BASE_URL",
 });
 
+await client.sendEmail({
+  recipient: "user@example.com",
+  subject: "Welcome",
+  message: "Welcome to our platform!",
+});
+```
+
+### How do I send an SMS?
+
+```javascript
 await client.sendSMS({
   recipient: "+1234567890",
   message: "Your verification code is: 123456",
 });
 ```
 
-### How do I send an email with attachments?
+### What are the rate limits?
 
-```javascript
-await client.sendEmail({
-  recipient: "user@example.com",
-  subject: "Important Document",
-  message: "Please find the attached document.",
-  attachments: [
-    {
-      filename: "document.pdf",
-      content: "base64_encoded_content",
-      contentType: "application/pdf",
-    },
-  ],
-});
-```
+- 100 requests per minute per API key
+- Rate limit headers are included in responses:
+  - `X-RateLimit-Limit`
+  - `X-RateLimit-Remaining`
+  - `X-RateLimit-Reset`
 
 ### What file types are supported for email attachments?
 
-- PDF (.pdf)
-- Word documents (.doc, .docx)
-- Images (.jpg, .jpeg, .png)
-- Maximum file size: 2MB per attachment
+Currently supported:
 
-## Configuration Questions
+- PDF
+- DOC
+- DOCX
+- JPG
+- PNG
 
-### How do I configure rate limiting?
+Limitations:
 
-In your `.env` file:
+- Max file size: 2MB
+- Max 5 attachments per request
 
-```env
-RATE_LIMIT_WINDOW=60000  # 1 minute in milliseconds
-RATE_LIMIT_MAX_REQUESTS=100
-```
+## Error Handling
 
-### How do I set up webhooks for delivery status?
+### What error codes are available?
 
-1. Configure webhook URL in your environment:
+| Code                   | Description                |
+| ---------------------- | -------------------------- |
+| `VALIDATION_ERROR`     | Request validation failed  |
+| `AUTHENTICATION_ERROR` | Invalid or missing API key |
+| `RATE_LIMIT_ERROR`     | Rate limit exceeded        |
+| `INFOBIP_ERROR`        | Error from Infobip API     |
+| `INTERNAL_ERROR`       | Internal server error      |
 
-   ```env
-   WEBHOOK_URL=https://your-domain.com/webhook
-   ```
-
-2. Implement webhook endpoint:
-   ```javascript
-   app.post("/webhook", async (req, res) => {
-     const { event, data } = req.body;
-     if (event === "notification.status") {
-       // Handle status update
-       console.log(`Notification ${data.id} status: ${data.status}`);
-     }
-     res.status(200).send();
-   });
-   ```
-
-## Deployment Questions
-
-### How do I deploy to production?
-
-See our [Deployment Guide](Deployment-Guide) for detailed instructions. The basic steps are:
-
-1. Build the application:
-
-   ```bash
-   npm run build
-   ```
-
-2. Deploy using Docker:
-   ```bash
-   docker build -t infobip-notification-service:latest .
-   docker run -d -p 3000:3000 infobip-notification-service:latest
-   ```
-
-### What monitoring tools are recommended?
-
-- Application monitoring: OpenTelemetry
-- Logging: Winston
-- Metrics: Prometheus
-- Alerting: Grafana
-
-## Troubleshooting
-
-### What should I do if notifications aren't being delivered?
-
-1. Check the logs:
-
-   ```bash
-   docker logs notification-service
-   ```
-
-2. Verify API credentials:
-
-   ```bash
-   curl -X GET https://api.infobip.com/account/1/api-keys \
-     -H "Authorization: Bearer YOUR_API_KEY"
-   ```
-
-3. Check rate limits:
-   ```bash
-   curl -X GET http://localhost:3000/health/rate-limits
-   ```
-
-### How do I handle failed notifications?
-
-The service implements automatic retries with exponential backoff:
+### How do I handle errors?
 
 ```javascript
-const retryConfig = {
-  maxRetries: 3,
-  initialDelay: 1000,
-  maxDelay: 10000,
-};
+try {
+  await client.sendEmail({
+    recipient: "user@example.com",
+    subject: "Welcome",
+    message: "Welcome to our platform!",
+  });
+} catch (error) {
+  if (error.code === "VALIDATION_ERROR") {
+    // Handle validation error
+  } else if (error.code === "RATE_LIMIT_ERROR") {
+    // Handle rate limit error
+  } else {
+    // Handle other errors
+  }
+}
 ```
 
-Failed notifications are logged and can be retried manually through the API.
+## Security
 
-## Security Questions
+### How is my API key protected?
 
-### How are API keys stored?
-
-- API keys are stored securely in environment variables
+- API keys are stored in environment variables
 - Never commit API keys to version control
-- Use secret management services in production
+- Use secure secret management in production
 
 ### What security measures are in place?
 
-- Rate limiting
-- Input validation
-- HTTPS encryption
+Current:
+
 - API key authentication
-- Request logging
-- Error handling
+- Rate limiting
+- Security headers
+- CORS configuration
+- Input validation
 
-## Integration Questions
+Planned:
 
-### How do I integrate with my existing application?
+- JWT support
+- OAuth2 integration
+- API key rotation
+- WAF integration
+- DDoS protection
 
-1. Install the package:
+## Monitoring & Logging
 
-   ```bash
-   npm install infobip-notification-service
-   ```
+### What logging is available?
 
-2. Import and initialize:
+Current:
 
-   ```javascript
-   const { NotificationService } = require("infobip-notification-service");
+- Winston logging
+- Basic error tracking
+- Rate limit monitoring
 
-   const client = new NotificationService({
-     apiKey: process.env.INFOBIP_API_KEY,
-     baseUrl: process.env.INFOBIP_BASE_URL,
-   });
-   ```
+Planned:
 
-3. Use the service:
+- Structured logging
+- Log aggregation
+- Log retention policies
+- Prometheus metrics
+- OpenTelemetry tracing
 
-   ```javascript
-   // Send SMS
-   await client.sendSMS({
-     recipient: "+1234567890",
-     message: "Hello from your app!",
-   });
+### How do I monitor the service?
 
-   // Send Email
-   await client.sendEmail({
-     recipient: "user@example.com",
-     subject: "Welcome",
-     message: "Welcome to our platform!",
-   });
-   ```
+Current:
 
-### What SDKs are available?
+- Check application logs
+- Monitor rate limits
+- Track error rates
 
-Currently available SDKs:
+Planned:
 
-- Node.js
-- Python
-- Java (coming soon)
-- Go (coming soon)
+- Prometheus metrics
+- Grafana dashboards
+- Health check endpoints
+- Performance monitoring
+- Distributed tracing
+
+## Deployment
+
+### How do I deploy the service?
+
+Options:
+
+1. Docker
+2. Kubernetes
+3. AWS ECS
+4. Manual deployment
+
+See the [Deployment Guide](Deployment-Guide) for detailed instructions.
+
+### What are the resource requirements?
+
+Minimum:
+
+- 1 CPU core
+- 512MB RAM
+- 1GB storage
+
+Recommended:
+
+- 2 CPU cores
+- 1GB RAM
+- 5GB storage
+
+## Contributing
+
+### How can I contribute?
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Submit a pull request
+
+See the [Contributing Guidelines](Contributing-Guidelines) for detailed instructions.
+
+### What coding standards should I follow?
+
+- Use TypeScript
+- Follow existing code style
+- Write tests
+- Update documentation
+- Use conventional commits
 
 ## Support
 
 ### Where can I get help?
 
-- [GitHub Issues](https://github.com/usmantahirr/infobip-notification-service/issues)
-- [Documentation](Home)
-- [API Reference](API-Documentation)
-- Email: support@your-domain.com
+- GitHub Issues
+- Documentation
+- Community chat
+- Email support
 
 ### How do I report a bug?
 
 1. Check existing issues
-2. Create a new issue with:
-   - Clear description
+2. Create a new issue
+3. Provide:
+   - Description
    - Steps to reproduce
    - Expected behavior
    - Actual behavior
    - Environment details
 
+## Future Plans
+
+### What features are planned?
+
+High Priority:
+
+- Message queue integration
+- Database integration
+- Enhanced error handling
+
+Medium Priority:
+
+- Caching layer
+- Health check endpoints
+- Metrics collection
+
+Low Priority:
+
+- Advanced monitoring
+- A/B testing
+- Analytics dashboard
+
 ---
 
 <div align="center">
-  <p>Last updated: March 2024</p>
+  <p>Last updated: March 2025</p>
 </div>

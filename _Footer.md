@@ -3,7 +3,7 @@
 <div align="center">
   <p>📝 Documentation for Infobip Notification Service</p>
   <p>🔗 <a href="https://github.com/yourusername/infobip-notification-service">GitHub Repository</a> | <a href="https://github.com/yourusername/infobip-notification-service/issues">Report Issues</a></p>
-  <p>📅 Last updated: March 2024</p>
+  <p>📅 Last updated: March 2025</p>
   <p>📄 <a href="LICENSE">License</a> | <a href="CONTRIBUTING.md">Contributing</a></p>
 </div>
 

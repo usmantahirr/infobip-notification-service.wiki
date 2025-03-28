@@ -1,43 +1,34 @@
 # Infobip Notification Service
 
-A robust TypeScript-based service for sending email and SMS notifications using Infobip's API. This service provides a simple and secure way to integrate Infobip's messaging capabilities into your applications.
+A TypeScript-based service for sending email and SMS notifications using Infobip's API. This service provides a simple and secure way to integrate Infobip's messaging capabilities into your applications.
 
-## 🌟 Features
+## 🌟 Current Features
 
 - 📧 **Email Notifications**
 
   - Send emails with file attachments
   - HTML content support
-  - Template-based emails
-  - Multiple recipients
+  - File type validation
+  - Size restrictions (2MB)
 
 - 📱 **SMS Notifications**
 
-  - Bulk SMS sending
-  - Delivery status tracking
-  - Scheduled messages
-  - Unicode support
+  - Text message support
+  - Phone number validation
+  - Simple payload structure
 
-- 💬 **WhatsApp Integration**
-
-  - Template messages
-  - Media attachments
-  - Interactive messages
-  - Business API support
-
-- 🔒 **Security & Reliability**
+- 🔒 **Security**
 
   - API key authentication
   - Rate limiting
   - Input validation
-  - Error handling
-  - Retry mechanisms
+  - Security headers
+  - CORS configuration
 
-- 📊 **Monitoring & Analytics**
-  - Request logging
-  - Delivery tracking
-  - Performance metrics
-  - Error reporting
+- 📝 **Documentation**
+  - OpenAPI/Swagger documentation
+  - Request/Response examples
+  - Error handling guide
 
 ## 🚀 Quick Start
 
@@ -85,26 +76,41 @@ A robust TypeScript-based service for sending email and SMS notifications using 
 
 ## 🛠️ Tech Stack
 
-- **Backend Framework**: Express.js with TypeScript
-- **Message Service**: Infobip API
-- **Database**: PostgreSQL
-- **Caching**: Redis
-- **Testing**: Jest
+### Current
+
+- **Runtime**: Node.js with TypeScript
+- **Framework**: Express.js
+- **Validation**: Zod
 - **Documentation**: OpenAPI/Swagger
-- **Monitoring**: OpenTelemetry
 - **Logging**: Winston
+- **Security**: Helmet, CORS
+- **API**: Infobip
+
+### Planned
+
+- Message Queue (Redis/Bull)
+- Database (PostgreSQL)
+- Monitoring (Prometheus/Grafana)
+- Testing (Jest)
 
 ## 🔧 Configuration
 
 Create a `.env` file with your configuration:
 
 ```env
+# Application
 NODE_ENV=development
 PORT=3000
+
+# Infobip
 INFOBIP_API_KEY=your_api_key
 INFOBIP_BASE_URL=your_base_url
-DATABASE_URL=your_database_url
-REDIS_URL=your_redis_url
+INFOBIP_SENDER_EMAIL=your_verified_sender_email
+INFOBIP_SENDER_NUMBER=your_sender_number
+
+# Rate Limiting
+RATE_LIMIT_WINDOW=60000
+RATE_LIMIT_MAX_REQUESTS=100
 ```
 
 ## 📦 Installation
@@ -157,9 +163,29 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - Zod for runtime type validation
 - All contributors to this project
 
+## 🔄 Planned Improvements
+
+### High Priority
+
+- Message queue integration for reliable delivery
+- Database integration for notification tracking
+- Enhanced error handling and retries
+
+### Medium Priority
+
+- Caching layer for rate limiting
+- Health check endpoints
+- Metrics collection
+
+### Low Priority
+
+- Advanced monitoring
+- A/B testing capabilities
+- Analytics dashboard
+
 ---
 
 <div align="center">
   <p>Built with ❤️ by Usman Tahir</p>
-  <p>Last updated: March 2024</p>
+  <p>Last updated: March 2025</p>
 </div>

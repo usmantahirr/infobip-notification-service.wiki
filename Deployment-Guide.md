@@ -1,20 +1,17 @@
 # Deployment Guide
 
-## Overview
-
-This guide provides detailed instructions for deploying the Infobip Notification Service in various environments, from development to production.
+This guide provides instructions for deploying the Infobip Notification Service in various environments.
 
 ## Prerequisites
 
-- Node.js v14 or higher
-- Docker and Docker Compose
-- Kubernetes cluster (for production)
-- Infobip account and API credentials
-- Domain name and SSL certificate
+- Node.js 18.x or later
+- npm 9.x or later
+- Git
+- Infobip API credentials
+- (Optional) PostgreSQL 14.x or later
+- (Optional) Redis 6.x or later
 
 ## Environment Setup
-
-### 1. Development Environment
 
 1. Clone the repository:
 
@@ -35,328 +32,372 @@ This guide provides detailed instructions for deploying the Infobip Notification
    cp .env.example .env
    ```
 
-4. Configure environment variables:
+4. Configure environment variables in `.env`:
 
    ```env
-   NODE_ENV=development
+   # Application
+   NODE_ENV=production
    PORT=3000
+
+   # Infobip
    INFOBIP_API_KEY=your_api_key
    INFOBIP_BASE_URL=your_base_url
-   DATABASE_URL=your_database_url
-   REDIS_URL=your_redis_url
+   INFOBIP_SENDER_EMAIL=your_verified_sender_email
+   INFOBIP_SENDER_NUMBER=your_sender_number
+
+   # Rate Limiting
+   RATE_LIMIT_WINDOW=60000
+   RATE_LIMIT_MAX_REQUESTS=100
+
+   # (Optional) Database
+   DATABASE_URL=postgresql://user:password@localhost:5432/notification_service
+
+   # (Optional) Redis
+   REDIS_URL=redis://localhost:6379
    ```
 
-5. Start development server:
+## Local Development
+
+1. Start the development server:
+
    ```bash
    npm run dev
    ```
 
-### 2. Staging Environment
-
-1. Build the application:
-
-   ```bash
-   npm run build
+2. Access the API documentation:
+   ```
+   http://localhost:3000/api-docs
    ```
 
-2. Run tests:
+## Production Deployment
+
+### Docker Deployment
+
+1. Build the Docker image:
 
    ```bash
-   npm test
+   docker build -t infobip-notification-service .
    ```
 
-3. Deploy using Docker:
-   ```bash
-   docker build -t infobip-notification-service:staging .
-   docker run -p 3000:3000 infobip-notification-service:staging
-   ```
-
-### 3. Production Environment
-
-#### Docker Deployment
-
-1. Build production image:
-
-   ```bash
-   docker build -t infobip-notification-service:latest .
-   ```
-
-2. Run with production configuration:
+2. Run the container:
    ```bash
    docker run -d \
      -p 3000:3000 \
      -e NODE_ENV=production \
      -e INFOBIP_API_KEY=your_api_key \
      -e INFOBIP_BASE_URL=your_base_url \
-     -e DATABASE_URL=your_database_url \
-     -e REDIS_URL=your_redis_url \
-     infobip-notification-service:latest
+     -e INFOBIP_SENDER_EMAIL=your_verified_sender_email \
+     -e INFOBIP_SENDER_NUMBER=your_sender_number \
+     infobip-notification-service
    ```
 
-#### Kubernetes Deployment
+### Kubernetes Deployment
 
-1. Create Kubernetes namespace:
+1. Create a ConfigMap for environment variables:
 
-   ```bash
-   kubectl create namespace notification-service
+   ```yaml
+   apiVersion: v1
+   kind: ConfigMap
+   metadata:
+     name: notification-service-config
+   data:
+     NODE_ENV: "production"
+     PORT: "3000"
+     RATE_LIMIT_WINDOW: "60000"
+     RATE_LIMIT_MAX_REQUESTS: "100"
    ```
 
-2. Create secrets:
+2. Create a Secret for sensitive data:
 
-   ```bash
-   kubectl create secret generic notification-service-secrets \
-     --namespace notification-service \
-     --from-literal=INFOBIP_API_KEY=your_api_key \
-     --from-literal=INFOBIP_BASE_URL=your_base_url \
-     --from-literal=DATABASE_URL=your_database_url \
-     --from-literal=REDIS_URL=your_redis_url
+   ```yaml
+   apiVersion: v1
+   kind: Secret
+   metadata:
+     name: notification-service-secrets
+   type: Opaque
+   data:
+     INFOBIP_API_KEY: <base64-encoded-api-key>
+     INFOBIP_BASE_URL: <base64-encoded-base-url>
+     INFOBIP_SENDER_EMAIL: <base64-encoded-sender-email>
+     INFOBIP_SENDER_NUMBER: <base64-encoded-sender-number>
    ```
 
-3. Deploy application:
-   ```bash
-   kubectl apply -f k8s/deployment.yaml
-   kubectl apply -f k8s/service.yaml
-   kubectl apply -f k8s/ingress.yaml
+3. Deploy the application:
+
+   ```yaml
+   apiVersion: apps/v1
+   kind: Deployment
+   metadata:
+     name: notification-service
+   spec:
+     replicas: 3
+     selector:
+       matchLabels:
+         app: notification-service
+     template:
+       metadata:
+         labels:
+           app: notification-service
+       spec:
+         containers:
+           - name: notification-service
+             image: infobip-notification-service:latest
+             ports:
+               - containerPort: 3000
+             envFrom:
+               - configMapRef:
+                   name: notification-service-config
+               - secretRef:
+                   name: notification-service-secrets
+             resources:
+               requests:
+                 cpu: "100m"
+                 memory: "256Mi"
+               limits:
+                 cpu: "500m"
+                 memory: "512Mi"
+             readinessProbe:
+               httpGet:
+                 path: /health
+                 port: 3000
+               initialDelaySeconds: 5
+               periodSeconds: 10
+             livenessProbe:
+               httpGet:
+                 path: /health
+                 port: 3000
+               initialDelaySeconds: 15
+               periodSeconds: 20
    ```
 
-## Infrastructure Requirements
-
-### 1. Compute Resources
-
-- Minimum:
-  - 2 CPU cores
-  - 4GB RAM
-  - 20GB storage
-- Recommended:
-  - 4 CPU cores
-  - 8GB RAM
-  - 50GB storage
-
-### 2. Network Configuration
-
-- Open ports:
-  - 80 (HTTP)
-  - 443 (HTTPS)
-  - 3000 (Application)
-  - 6379 (Redis)
-  - 5432 (PostgreSQL)
-
-### 3. SSL/TLS Configuration
-
-1. Obtain SSL certificate:
-
-   ```bash
-   certbot certonly --standalone -d your-domain.com
-   ```
-
-2. Configure Nginx:
-
-   ```nginx
-   server {
-       listen 443 ssl;
-       server_name your-domain.com;
-
-       ssl_certificate /etc/letsencrypt/live/your-domain.com/fullchain.pem;
-       ssl_certificate_key /etc/letsencrypt/live/your-domain.com/privkey.pem;
-
-       location / {
-           proxy_pass http://localhost:3000;
-           proxy_set_header Host $host;
-           proxy_set_header X-Real-IP $remote_addr;
-       }
-   }
-   ```
-
-## Monitoring and Logging
-
-### 1. Application Monitoring
-
-1. Install monitoring tools:
-
-   ```bash
-   npm install @opentelemetry/api @opentelemetry/sdk-node
-   ```
-
-2. Configure monitoring:
-
-   ```javascript
-   const { NodeSDK } = require("@opentelemetry/sdk-node");
-   const {
-     getNodeAutoInstrumentations,
-   } = require("@opentelemetry/auto-instrumentations-node");
-
-   const sdk = new NodeSDK({
-     instrumentations: [getNodeAutoInstrumentations()],
-   });
-
-   sdk.start();
-   ```
-
-### 2. Logging Setup
-
-1. Configure logging:
-
-   ```javascript
-   const winston = require("winston");
-
-   const logger = winston.createLogger({
-     level: "info",
-     format: winston.format.json(),
-     transports: [
-       new winston.transports.File({ filename: "error.log", level: "error" }),
-       new winston.transports.File({ filename: "combined.log" }),
-     ],
-   });
-   ```
-
-## Backup and Recovery
-
-### 1. Database Backup
-
-1. Configure automated backups:
-
-   ```bash
-   # Daily backup script
-   pg_dump -U postgres -d notification_db > backup_$(date +%Y%m%d).sql
-   ```
-
-2. Store backups securely:
-   ```bash
-   # Upload to S3
-   aws s3 cp backup_20240328.sql s3://your-backup-bucket/
-   ```
-
-### 2. Disaster Recovery
-
-1. Create recovery plan:
-
-   ```markdown
-   # Recovery Steps
-
-   1. Restore database from backup
-   2. Deploy application from latest image
-   3. Verify system health
-   4. Resume operations
-   ```
-
-2. Test recovery process:
-   ```bash
-   # Restore database
-   psql -U postgres -d notification_db < backup_20240328.sql
-   ```
-
-## Scaling
-
-### 1. Horizontal Scaling
-
-1. Configure load balancer:
-
+4. Create a Service:
    ```yaml
    apiVersion: v1
    kind: Service
    metadata:
      name: notification-service
    spec:
-     type: LoadBalancer
+     selector:
+       app: notification-service
      ports:
        - port: 80
          targetPort: 3000
-     selector:
-       app: notification-service
+     type: LoadBalancer
    ```
 
-2. Scale deployment:
+### AWS ECS Deployment
+
+1. Create an ECR repository:
+
    ```bash
-   kubectl scale deployment notification-service --replicas=3
+   aws ecr create-repository --repository-name infobip-notification-service
    ```
 
-### 2. Vertical Scaling
+2. Push the Docker image:
 
-1. Update resource limits:
-   ```yaml
-   resources:
-     limits:
-       cpu: "4"
-       memory: "8Gi"
-     requests:
-       cpu: "2"
-       memory: "4Gi"
+   ```bash
+   aws ecr get-login-password --region region | docker login --username AWS --password-stdin aws_account_id.dkr.ecr.region.amazonaws.com
+   docker tag infobip-notification-service:latest aws_account_id.dkr.ecr.region.amazonaws.com/infobip-notification-service:latest
+   docker push aws_account_id.dkr.ecr.region.amazonaws.com/infobip-notification-service:latest
    ```
+
+3. Create an ECS task definition:
+   ```json
+   {
+     "family": "notification-service",
+     "networkMode": "awsvpc",
+     "requiresCompatibilities": ["FARGATE"],
+     "cpu": "256",
+     "memory": "512",
+     "containerDefinitions": [
+       {
+         "name": "notification-service",
+         "image": "aws_account_id.dkr.ecr.region.amazonaws.com/infobip-notification-service:latest",
+         "portMappings": [
+           {
+             "containerPort": 3000,
+             "protocol": "tcp"
+           }
+         ],
+         "environment": [
+           {
+             "name": "NODE_ENV",
+             "value": "production"
+           }
+         ],
+         "secrets": [
+           {
+             "name": "INFOBIP_API_KEY",
+             "valueFrom": "arn:aws:ssm:region:account:parameter/notification-service/INFOBIP_API_KEY"
+           }
+         ],
+         "logConfiguration": {
+           "logDriver": "awslogs",
+           "options": {
+             "awslogs-group": "/ecs/notification-service",
+             "awslogs-region": "region",
+             "awslogs-stream-prefix": "ecs"
+           }
+         }
+       }
+     ]
+   }
+   ```
+
+## Monitoring
+
+### Current Implementation
+
+- Winston logging
+- Basic error tracking
+- Rate limit monitoring
+
+### Planned Improvements
+
+1. **Metrics Collection**
+
+   - Prometheus metrics
+   - Custom metrics for:
+     - Request counts
+     - Error rates
+     - Response times
+     - Queue sizes
+
+2. **Logging**
+
+   - Structured logging
+   - Log aggregation
+   - Log retention policies
+
+3. **Tracing**
+   - OpenTelemetry integration
+   - Distributed tracing
+   - Performance monitoring
+
+## Scaling
+
+### Current Implementation
+
+- Horizontal scaling via container orchestration
+- Rate limiting per instance
+- Basic load balancing
+
+### Planned Improvements
+
+1. **Database Scaling**
+
+   - Read replicas
+   - Connection pooling
+   - Query optimization
+
+2. **Caching Layer**
+
+   - Redis caching
+   - Cache invalidation
+   - Cache warming
+
+3. **Queue Management**
+   - Message prioritization
+   - Dead letter queues
+   - Retry policies
+
+## Security
+
+### Current Implementation
+
+- API key authentication
+- Rate limiting
+- Security headers
+- CORS configuration
+
+### Planned Improvements
+
+1. **Authentication**
+
+   - JWT support
+   - OAuth2 integration
+   - API key rotation
+
+2. **Network Security**
+
+   - WAF integration
+   - DDoS protection
+   - VPC configuration
+
+3. **Data Security**
+   - Encryption at rest
+   - TLS 1.3
+   - Audit logging
+
+## Backup and Recovery
+
+### Current Implementation
+
+- Basic error handling
+- Container health checks
+- Automatic restarts
+
+### Planned Improvements
+
+1. **Data Backup**
+
+   - Automated backups
+   - Point-in-time recovery
+   - Backup verification
+
+2. **Disaster Recovery**
+
+   - Multi-region deployment
+   - Failover procedures
+   - Recovery testing
+
+3. **High Availability**
+   - Load balancing
+   - Auto-scaling
+   - Circuit breakers
 
 ## Maintenance
 
-### 1. Regular Updates
+### Regular Tasks
 
-1. Update dependencies:
+1. **Updates**
 
-   ```bash
-   npm update
-   ```
+   - Node.js updates
+   - Dependency updates
+   - Security patches
 
-2. Security patches:
-   ```bash
-   npm audit fix
-   ```
+2. **Monitoring**
 
-### 2. Health Checks
+   - Log analysis
+   - Performance monitoring
+   - Error tracking
 
-1. Configure health check endpoint:
+3. **Backup**
+   - Database backups
+   - Configuration backups
+   - Recovery testing
 
-   ```javascript
-   app.get("/health", (req, res) => {
-     res.status(200).json({ status: "healthy" });
-   });
-   ```
+### Emergency Procedures
 
-2. Monitor health:
-   ```bash
-   curl http://your-domain.com/health
-   ```
+1. **Service Outage**
 
-## Troubleshooting
+   - Incident response
+   - Communication plan
+   - Recovery steps
 
-### 1. Common Issues
+2. **Data Issues**
 
-1. Application won't start:
+   - Data validation
+   - Recovery procedures
+   - Integrity checks
 
-   ```bash
-   # Check logs
-   docker logs notification-service
-
-   # Check environment variables
-   docker exec notification-service env
-   ```
-
-2. Database connection issues:
-   ```bash
-   # Test connection
-   psql -U postgres -d notification_db -c "\l"
-   ```
-
-### 2. Performance Issues
-
-1. Monitor resources:
-
-   ```bash
-   # CPU and memory usage
-   top
-
-   # Disk usage
-   df -h
-   ```
-
-2. Check logs:
-
-   ```bash
-   # Application logs
-   tail -f logs/combined.log
-
-   # Error logs
-   tail -f logs/error.log
-   ```
+3. **Security Incidents**
+   - Incident response
+   - Forensic analysis
+   - Remediation steps
 
 ---
 
 <div align="center">
-  <p>Last updated: March 2024</p>
+  <p>Last updated: March 5</p>
 </div>

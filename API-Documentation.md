@@ -2,17 +2,11 @@
 
 ## Overview
 
-The Infobip Notification Service provides a RESTful API for sending various types of notifications. This document outlines the available endpoints, request/response formats, and authentication requirements.
-
-## Base URL
-
-```
-https://api.your-domain.com/v1
-```
+The Infobip Notification Service provides RESTful APIs for sending email and SMS notifications. All endpoints require authentication using an API key.
 
 ## Authentication
 
-All API requests require authentication using an API key. Include your API key in the request header:
+All API requests require an API key to be included in the `Authorization` header:
 
 ```
 Authorization: Bearer YOUR_API_KEY
@@ -20,55 +14,27 @@ Authorization: Bearer YOUR_API_KEY
 
 ## Rate Limiting
 
-- 100 requests per minute per API key
-- 1000 requests per hour per API key
+- Rate limit: 100 requests per minute
 - Rate limit headers are included in responses:
-  ```
-  X-RateLimit-Limit: 100
-  X-RateLimit-Remaining: 95
-  X-RateLimit-Reset: 1616789012
-  ```
+  - `X-RateLimit-Limit`: Maximum requests per window
+  - `X-RateLimit-Remaining`: Remaining requests in current window
+  - `X-RateLimit-Reset`: Time when the rate limit window resets
 
 ## Endpoints
-
-### Send SMS
-
-```http
-POST /notifications/sms
-Content-Type: application/json
-
-{
-  "recipient": "+1234567890",
-  "message": "Your verification code is: 123456",
-  "sender": "YourApp",
-  "validityPeriod": 3600,
-  "callbackUrl": "https://your-domain.com/webhook"
-}
-```
-
-#### Response
-
-```json
-{
-  "id": "notification-123",
-  "status": "PENDING",
-  "timestamp": "2024-03-28T12:00:00Z",
-  "recipient": "+1234567890",
-  "message": "Your verification code is: 123456"
-}
-```
 
 ### Send Email
 
 ```http
-POST /notifications/email
-Content-Type: multipart/form-data
+POST /api/v1/notifications/email
+```
 
+#### Request Body
+
+```json
 {
   "recipient": "user@example.com",
-  "subject": "Important Notification",
-  "message": "This is an important email notification.",
-  "htmlContent": "<h1>Hello</h1><p>This is HTML content</p>",
+  "subject": "Welcome Email",
+  "message": "Welcome to our platform!",
   "attachments": [
     {
       "filename": "document.pdf",
@@ -83,107 +49,60 @@ Content-Type: multipart/form-data
 
 ```json
 {
-  "id": "notification-124",
-  "status": "PENDING",
-  "timestamp": "2024-03-28T12:00:00Z",
-  "recipient": "user@example.com",
-  "subject": "Important Notification"
+  "success": true,
+  "messageId": "123456789",
+  "timestamp": "2025-03-20T10:00:00Z"
 }
 ```
 
-### Send WhatsApp Message
-
-```http
-POST /notifications/whatsapp
-Content-Type: application/json
-
-{
-  "recipient": "+1234567890",
-  "message": "Hello from WhatsApp!",
-  "template": "welcome_message",
-  "language": "en",
-  "parameters": {
-    "name": "John",
-    "code": "123456"
-  }
-}
-```
-
-#### Response
+#### Error Response
 
 ```json
 {
-  "id": "notification-125",
-  "status": "PENDING",
-  "timestamp": "2024-03-28T12:00:00Z",
-  "recipient": "+1234567890",
-  "template": "welcome_message"
-}
-```
-
-### Get Notification Status
-
-```http
-GET /notifications/{notificationId}
-```
-
-#### Response
-
-```json
-{
-  "id": "notification-123",
-  "status": "DELIVERED",
-  "timestamp": "2024-03-28T12:00:00Z",
-  "deliveryTimestamp": "2024-03-28T12:00:05Z",
-  "recipient": "+1234567890",
-  "message": "Your verification code is: 123456",
-  "error": null
-}
-```
-
-### List Notifications
-
-```http
-GET /notifications
-Query Parameters:
-  - page: 1
-  - limit: 20
-  - status: DELIVERED
-  - startDate: 2024-03-01
-  - endDate: 2024-03-28
-```
-
-#### Response
-
-```json
-{
-  "notifications": [
-    {
-      "id": "notification-123",
-      "status": "DELIVERED",
-      "timestamp": "2024-03-28T12:00:00Z",
-      "recipient": "+1234567890",
-      "message": "Your verification code is: 123456"
-    }
-  ],
-  "pagination": {
-    "total": 100,
-    "page": 1,
-    "limit": 20,
-    "totalPages": 5
-  }
-}
-```
-
-## Error Responses
-
-### 400 Bad Request
-
-```json
-{
+  "success": false,
   "error": {
-    "code": "INVALID_REQUEST",
-    "message": "Invalid request parameters",
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid email address",
+    "details": {
+      "recipient": ["Invalid email format"]
+    }
+  }
+}
+```
+
+### Send SMS
+
+```http
+POST /api/v1/notifications/sms
+```
+
+#### Request Body
+
+```json
+{
+  "recipient": "+1234567890",
+  "message": "Your verification code is: 123456"
+}
+```
+
+#### Response
+
+```json
+{
+  "success": true,
+  "messageId": "123456789",
+  "timestamp": "2025-03-20T10:00:00Z"
+}
+```
+
+#### Error Response
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid phone number",
     "details": {
       "recipient": ["Invalid phone number format"]
     }
@@ -191,72 +110,90 @@ Query Parameters:
 }
 ```
 
-### 401 Unauthorized
+## Error Codes
+
+| Code                   | Description                |
+| ---------------------- | -------------------------- |
+| `VALIDATION_ERROR`     | Request validation failed  |
+| `AUTHENTICATION_ERROR` | Invalid or missing API key |
+| `RATE_LIMIT_ERROR`     | Rate limit exceeded        |
+| `INFOBIP_ERROR`        | Error from Infobip API     |
+| `INTERNAL_ERROR`       | Internal server error      |
+
+## Request Validation
+
+### Email Validation
+
+- Recipient must be a valid email address
+- Subject is required and max 100 characters
+- Message is required
+- Attachments:
+  - Max file size: 2MB
+  - Allowed types: PDF, DOC, DOCX, JPG, PNG
+  - Max 5 attachments per request
+
+### SMS Validation
+
+- Recipient must be a valid phone number with country code
+- Message is required and max 160 characters
+- No special characters in message
+
+## Response Format
+
+All responses follow this format:
 
 ```json
 {
+  "success": boolean,
+  "data": object | null,
   "error": {
-    "code": "UNAUTHORIZED",
-    "message": "Invalid or missing API key"
-  }
+    "code": string,
+    "message": string,
+    "details": object | null
+  } | null
 }
 ```
 
-### 429 Too Many Requests
+## Example Usage
 
-```json
-{
-  "error": {
-    "code": "RATE_LIMIT_EXCEEDED",
-    "message": "Rate limit exceeded",
-    "retryAfter": 60
-  }
-}
-```
+### cURL
 
-### 500 Internal Server Error
+```bash
+# Send Email
+curl -X POST https://api.example.com/api/v1/notifications/email \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "recipient": "user@example.com",
+    "subject": "Welcome",
+    "message": "Welcome to our platform!"
+  }'
 
-```json
-{
-  "error": {
-    "code": "INTERNAL_ERROR",
-    "message": "An unexpected error occurred"
-  }
-}
-```
-
-## Webhooks
-
-### Notification Status Updates
-
-The service sends webhook notifications for status updates. Configure your webhook URL in the dashboard or via API.
-
-#### Webhook Payload
-
-```json
-{
-  "event": "notification.status",
-  "timestamp": "2024-03-28T12:00:00Z",
-  "data": {
-    "id": "notification-123",
-    "status": "DELIVERED",
+# Send SMS
+curl -X POST https://api.example.com/api/v1/notifications/sms \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
     "recipient": "+1234567890",
-    "message": "Your verification code is: 123456",
-    "deliveryTimestamp": "2024-03-28T12:00:05Z"
-  }
-}
+    "message": "Your verification code is: 123456"
+  }'
 ```
 
-## SDK Examples
-
-### Node.js
+### JavaScript
 
 ```javascript
 const { NotificationService } = require("infobip-notification-service");
 
 const client = new NotificationService({
   apiKey: "YOUR_API_KEY",
-  baseUrl: "https://api.your-domain.com/v1",
+  baseUrl: "https://api.example.com",
+});
+
+// Send Email
+await client.sendEmail({
+  recipient: "user@example.com",
+  subject: "Welcome",
+  message: "Welcome to our platform!",
 });
 
 // Send SMS
@@ -264,41 +201,39 @@ await client.sendSMS({
   recipient: "+1234567890",
   message: "Your verification code is: 123456",
 });
-
-// Send Email
-await client.sendEmail({
-  recipient: "user@example.com",
-  subject: "Important Notification",
-  message: "This is an important email notification.",
-});
 ```
 
-### Python
+## Best Practices
 
-```python
-from infobip_notification_service import NotificationService
+1. **Error Handling**
 
-client = NotificationService(
-    api_key='YOUR_API_KEY',
-    base_url='https://api.your-domain.com/v1'
-)
+   - Always check the `success` field in responses
+   - Handle all possible error codes
+   - Implement retry logic for transient errors
 
-# Send SMS
-client.send_sms(
-    recipient='+1234567890',
-    message='Your verification code is: 123456'
-)
+2. **Rate Limiting**
 
-# Send Email
-client.send_email(
-    recipient='user@example.com',
-    subject='Important Notification',
-    message='This is an important email notification.'
-)
-```
+   - Monitor rate limit headers
+   - Implement exponential backoff for retries
+   - Consider implementing a queue for high-volume scenarios
+
+3. **Validation**
+
+   - Validate data before sending
+   - Handle file size and type restrictions
+   - Sanitize message content
+
+4. **Security**
+   - Keep API keys secure
+   - Use HTTPS for all requests
+   - Implement proper error logging
+
+## OpenAPI Specification
+
+The complete OpenAPI specification is available at `/api-docs` endpoint when running the service.
 
 ---
 
 <div align="center">
-  <p>Last updated: March 2024</p>
+  <p>Last updated: March 2025</p>
 </div>

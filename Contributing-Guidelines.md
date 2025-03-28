@@ -1,264 +1,254 @@
 # Contributing Guidelines
 
-## Overview
-
 Thank you for your interest in contributing to the Infobip Notification Service! This document provides guidelines and instructions for contributing to the project.
 
 ## Code of Conduct
 
-By participating in this project, you agree to abide by our [Code of Conduct](CODE_OF_CONDUCT.md). Please read it carefully before contributing.
+By participating in this project, you agree to abide by our Code of Conduct. Please read it before contributing.
 
 ## Getting Started
 
-### 1. Fork the Repository
-
-1. Visit the [GitHub repository](https://github.com/usmantahirr/infobip-notification-service)
-2. Click the "Fork" button in the top-right corner
-3. Clone your fork:
+1. Fork the repository
+2. Clone your fork:
    ```bash
-   git clone https://github.com/YOUR_USERNAME/infobip-notification-service.git
+   git clone https://github.com/your-username/infobip-notification-service.git
    cd infobip-notification-service
    ```
-
-### 2. Set Up Development Environment
-
-1. Install dependencies:
-
-   ```bash
-   npm install
-   ```
-
-2. Create environment file:
-
-   ```bash
-   cp .env.example .env
-   ```
-
-3. Configure your environment variables:
-   ```env
-   NODE_ENV=development
-   PORT=3000
-   INFOBIP_API_KEY=your_api_key
-   INFOBIP_BASE_URL=your_base_url
-   ```
-
-### 3. Create a Branch
-
-1. Create a new branch for your feature:
-
+3. Create a new branch:
    ```bash
    git checkout -b feature/your-feature-name
    ```
-
-2. For bug fixes:
+4. Install dependencies:
    ```bash
-   git checkout -b fix/your-bug-fix
+   npm install
+   ```
+5. Set up environment:
+   ```bash
+   cp .env.example .env
+   # Edit .env with your credentials
    ```
 
-## Development Guidelines
+## Development Workflow
 
 ### 1. Code Style
 
-- Follow the project's ESLint configuration
 - Use TypeScript for all new code
-- Follow the existing code style and patterns
+- Follow the existing code style
 - Use meaningful variable and function names
 - Add comments for complex logic
+- Keep functions small and focused
 
 ### 2. Testing
 
-- Write unit tests for new features
-- Ensure all tests pass before submitting
-- Maintain or improve test coverage
-- Include integration tests for API changes
+- Write tests for new features
+- Update existing tests when modifying code
+- Run tests before submitting PR:
+  ```bash
+  npm test
+  ```
 
 ### 3. Documentation
 
-- Update README.md if needed
+- Update relevant documentation
 - Add JSDoc comments for new functions
-- Update API documentation for changes
-- Include examples for new features
+- Update API documentation if needed
+- Add examples for new features
 
-### 4. Commit Messages
+### 4. Git Workflow
 
-Follow the conventional commits format:
+1. Keep commits focused and atomic
+2. Write clear commit messages:
 
-```
-type(scope): description
+   ```
+   type(scope): description
 
-[optional body]
+   [optional body]
 
-[optional footer]
-```
+   [optional footer]
+   ```
 
-Types:
+   Types:
 
-- feat: New feature
-- fix: Bug fix
-- docs: Documentation changes
-- style: Code style changes
-- refactor: Code refactoring
-- test: Adding or updating tests
-- chore: Maintenance tasks
+   - feat: New feature
+   - fix: Bug fix
+   - docs: Documentation
+   - style: Code style
+   - refactor: Code refactoring
+   - test: Testing
+   - chore: Maintenance
 
-Example:
-
-```
-feat(api): add rate limiting middleware
-
-- Implement rate limiting using Redis
-- Add configuration options
-- Update documentation
-
-Closes #123
-```
+3. Keep branches up to date:
+   ```bash
+   git fetch origin
+   git rebase origin/main
+   ```
 
 ## Pull Request Process
 
-### 1. Before Submitting
-
-1. Update your branch with main:
+1. Update your branch with latest changes:
 
    ```bash
    git fetch origin
    git rebase origin/main
    ```
 
-2. Run tests:
+2. Run tests and linting:
 
    ```bash
    npm test
-   ```
-
-3. Check code style:
-   ```bash
    npm run lint
    ```
 
-### 2. Creating Pull Request
+3. Create a Pull Request:
 
-1. Push your changes:
-
-   ```bash
-   git push origin feature/your-feature-name
-   ```
-
-2. Create a Pull Request on GitHub:
-   - Use a clear title
-   - Provide a detailed description
+   - Use the PR template
+   - Provide a clear description
    - Link related issues
-   - Include screenshots if applicable
+   - Add screenshots if applicable
 
-### 3. Pull Request Template
+4. Address review comments:
+   - Respond to all comments
+   - Make requested changes
+   - Push updates to your branch
 
-```markdown
-## Description
+## Project Structure
 
-[Describe your changes]
-
-## Type of Change
-
-- [ ] Bug fix
-- [ ] New feature
-- [ ] Breaking change
-- [ ] Documentation update
-
-## Testing
-
-- [ ] Unit tests added/updated
-- [ ] Integration tests added/updated
-- [ ] Manual testing completed
-
-## Checklist
-
-- [ ] Code follows project style
-- [ ] Documentation updated
-- [ ] Tests pass
-- [ ] No new dependencies added
-- [ ] Breaking changes documented
 ```
+src/
+├── config/         # Configuration files
+├── controllers/    # Route controllers
+├── middleware/     # Express middleware
+├── routes/         # API routes
+├── schemas/        # Request/Response schemas
+├── services/       # Business logic
+├── errors/         # Error handling
+└── app.ts          # Application entry point
+```
+
+## Current Implementation
+
+### Core Features
+
+- Email notifications
+- SMS notifications
+- Rate limiting
+- Input validation
+- Error handling
+- Logging
+
+### Planned Features
+
+1. **High Priority**
+
+   - Message queue integration
+   - Database integration
+   - Enhanced error handling
+
+2. **Medium Priority**
+
+   - Caching layer
+   - Health check endpoints
+   - Metrics collection
+
+3. **Low Priority**
+   - Advanced monitoring
+   - A/B testing
+   - Analytics dashboard
+
+## Development Guidelines
+
+### 1. Error Handling
+
+- Use custom error classes
+- Provide meaningful error messages
+- Include error details when helpful
+- Log errors appropriately
+
+### 2. Security
+
+- Never commit sensitive data
+- Use environment variables
+- Validate all inputs
+- Follow security best practices
+
+### 3. Performance
+
+- Optimize database queries
+- Use caching when appropriate
+- Monitor response times
+- Profile code for bottlenecks
+
+### 4. Testing
+
+- Write unit tests
+- Add integration tests
+- Include edge cases
+- Test error scenarios
 
 ## Review Process
 
-### 1. Code Review Guidelines
+1. **Code Review**
 
-- Review code for:
-  - Functionality
-  - Performance
-  - Security
-  - Test coverage
-  - Documentation
-  - Code style
+   - Check code style
+   - Verify functionality
+   - Review test coverage
+   - Validate documentation
 
-### 2. Responding to Feedback
+2. **Security Review**
 
-- Address all review comments
-- Make requested changes
-- Push updates to your branch
-- Keep the PR updated with main
+   - Check for vulnerabilities
+   - Verify input validation
+   - Review error handling
+   - Check authentication
+
+3. **Performance Review**
+   - Check response times
+   - Verify resource usage
+   - Review caching
+   - Check scalability
 
 ## Release Process
 
-### 1. Versioning
+1. **Version Bumping**
 
-Follow semantic versioning:
+   - Update package.json
+   - Update CHANGELOG.md
+   - Tag the release
 
-- MAJOR: Breaking changes
-- MINOR: New features
-- PATCH: Bug fixes
+2. **Documentation**
 
-### 2. Changelog
+   - Update API docs
+   - Update README
+   - Update wiki pages
 
-Update CHANGELOG.md:
-
-```markdown
-## [version] - YYYY-MM-DD
-
-### Added
-
-- New feature 1
-- New feature 2
-
-### Changed
-
-- Updated feature 1
-- Updated feature 2
-
-### Fixed
-
-- Bug fix 1
-- Bug fix 2
-```
+3. **Deployment**
+   - Run tests
+   - Build package
+   - Publish to npm
+   - Deploy to production
 
 ## Getting Help
 
-### 1. Questions
-
-- Open an issue for questions
-- Use the discussions tab
+- Open an issue for bugs
+- Use discussions for questions
 - Join our community chat
-
-### 2. Resources
-
-- [Project Documentation](Home)
-- [API Documentation](API-Documentation)
-- [Architecture Overview](Architecture-Overview)
-- [Deployment Guide](Deployment-Guide)
+- Check the documentation
 
 ## Recognition
 
 Contributors will be recognized in:
 
 - CHANGELOG.md
-- CONTRIBUTORS.md
+- README.md
 - Release notes
+- Contributor hall of fame
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under the project's [MIT License](LICENSE).
+By contributing, you agree that your contributions will be licensed under the project's MIT License.
 
 ---
 
 <div align="center">
-  <p>Last updated: March 2024</p>
+  <p>Last updated: March 2025</p>
 </div>

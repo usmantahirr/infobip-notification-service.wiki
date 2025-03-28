@@ -1,154 +1,209 @@
 # Architecture Overview
 
-## System Architecture
+## Current Architecture
 
-The Infobip Notification Service is built with a modular, scalable, and maintainable architecture. This document outlines the key architectural decisions and patterns used in the system.
+The Infobip Notification Service is built with a clean, modular architecture using TypeScript and Express.js. Here's a detailed overview of the current implementation:
 
 ### High-Level Architecture
 
 ```mermaid
 graph TD
-    A[Client Applications] -->|HTTP/HTTPS| B[API Gateway]
-    B -->|Request| C[Notification Service]
-    C -->|Queue| D[Message Queue]
-    D -->|Process| E[Notification Workers]
-    E -->|Send| F[Infobip API]
-    F -->|Response| E
-    E -->|Update| G[(Database)]
+    Client[Client Applications] -->|HTTP/HTTPS| API[Express API]
+    API -->|Validate| Validator[Zod Schema]
+    API -->|Rate Limit| RateLimiter[Express Rate Limit]
+    API -->|Log| Logger[Winston Logger]
+
+    Validator -->|Valid Request| Service[Notification Service]
+    RateLimiter -->|Within Limits| Service
+    Logger -->|Log Request| Service
+
+    Service -->|Email| EmailService[Email Service]
+    Service -->|SMS| SMSService[SMS Service]
+
+    EmailService -->|Send| Infobip[Infobip API]
+    SMSService -->|Send| Infobip
+
+    style Client fill:#f9f,stroke:#333,stroke-width:2px
+    style API fill:#bbf,stroke:#333,stroke-width:2px
+    style Service fill:#bfb,stroke:#333,stroke-width:2px
+    style Infobip fill:#fbb,stroke:#333,stroke-width:2px
 ```
 
-## Core Components
+### Component Structure
 
-### 1. API Layer
+```
+src/
+├── app.ts                 # Application entry point
+├── config/               # Configuration files
+│   ├── config.ts        # App configuration
+│   ├── logger.ts        # Winston logger setup
+│   └── openapi.ts       # OpenAPI documentation
+├── controllers/         # Request handlers
+├── middleware/         # Express middleware
+│   ├── errorHandler.ts
+│   ├── rateLimiter.ts
+│   ├── requestLogger.ts
+│   └── security.ts
+├── routes/            # API routes
+├── schemas/           # Zod validation schemas
+├── services/          # Business logic
+│   ├── notificationService.ts
+│   ├── emailService.ts
+│   └── smsService.ts
+└── errors/           # Custom error classes
+```
 
-- Express.js with TypeScript
-- RESTful API endpoints
-- Request validation using Zod
-- Rate limiting and security middleware
-- OpenAPI/Swagger documentation
+### Current Features
 
-### 2. Service Layer
+1. **API Layer**
 
-- Notification service core logic
-- Message queue integration
-- Retry mechanisms
-- Error handling and logging
+   - Express.js with TypeScript
+   - RESTful API endpoints
+   - OpenAPI/Swagger documentation
+   - Request validation using Zod
+   - Rate limiting
+   - Security middleware (Helmet, CORS)
 
-### 3. Integration Layer
+2. **Service Layer**
 
-- Infobip API client
-- Message formatting
-- Response handling
-- Error recovery
+   - Notification service for handling different types of notifications
+   - Email service for sending emails via Infobip
+   - SMS service for sending SMS via Infobip
+   - Error handling and logging
 
-### 4. Data Layer
+3. **Security**
 
-- Database schema design
-- Data access patterns
-- Caching strategy
+   - API key authentication
+   - Rate limiting
+   - Input validation
+   - Security headers (Helmet)
+   - CORS configuration
 
-## Design Patterns
+4. **Monitoring & Logging**
+   - Winston logger
+   - Request logging
+   - Error logging
 
-### 1. Repository Pattern
+## Recommended Improvements
 
-- Abstracts data access
-- Provides consistent interface
-- Enables easy testing and mocking
+### 1. Message Queue Integration
 
-### 2. Factory Pattern
+```mermaid
+graph TD
+    Client[Client] -->|Request| API[API]
+    API -->|Queue| Redis[Redis Queue]
+    Redis -->|Process| Worker[Notification Worker]
+    Worker -->|Send| Infobip[Infobip API]
 
-- Creates notification handlers
-- Supports multiple notification types
-- Extensible for new notification channels
+    style Redis fill:#ff9,stroke:#333,stroke-width:2px
+    style Worker fill:#9ff,stroke:#333,stroke-width:2px
+```
 
-### 3. Strategy Pattern
+### 2. Database Integration
 
-- Handles different notification types
-- Enables runtime selection of notification methods
-- Supports easy addition of new strategies
+```mermaid
+graph TD
+    Service[Notification Service] -->|Save| DB[(PostgreSQL)]
+    DB -->|Query| Service
+    Service -->|Cache| Redis[(Redis Cache)]
+
+    style DB fill:#9f9,stroke:#333,stroke-width:2px
+    style Redis fill:#ff9,stroke:#333,stroke-width:2px
+```
+
+### 3. Enhanced Monitoring
+
+```mermaid
+graph TD
+    App[Application] -->|Metrics| Prometheus[Prometheus]
+    App -->|Traces| Jaeger[Jaeger]
+    App -->|Logs| ELK[ELK Stack]
+
+    Prometheus -->|Visualize| Grafana[Grafana]
+    Jaeger -->|Visualize| Grafana
+    ELK -->|Visualize| Kibana[Kibana]
+
+    style Prometheus fill:#f9f,stroke:#333,stroke-width:2px
+    style Jaeger fill:#bbf,stroke:#333,stroke-width:2px
+    style ELK fill:#bfb,stroke:#333,stroke-width:2px
+```
+
+## Implementation Priorities
+
+1. **High Priority**
+
+   - Message queue integration for reliable delivery
+   - Database integration for notification tracking
+   - Enhanced error handling and retries
+
+2. **Medium Priority**
+
+   - Caching layer for rate limiting
+   - Health check endpoints
+   - Metrics collection
+
+3. **Low Priority**
+   - Advanced monitoring
+   - A/B testing capabilities
+   - Analytics dashboard
+
+## Technical Stack
+
+### Current Stack
+
+- **Runtime**: Node.js with TypeScript
+- **Framework**: Express.js
+- **Validation**: Zod
+- **Documentation**: OpenAPI/Swagger
+- **Logging**: Winston
+- **Security**: Helmet, CORS
+- **API**: Infobip
+
+### Recommended Additions
+
+- **Message Queue**: Redis/Bull
+- **Database**: PostgreSQL
+- **Caching**: Redis
+- **Monitoring**: Prometheus/Grafana
+- **Tracing**: OpenTelemetry
+- **Testing**: Jest
 
 ## Security Considerations
 
-### 1. Authentication & Authorization
+### Current Implementation
 
 - API key authentication
-- Role-based access control
-- Rate limiting per client
+- Rate limiting
+- Input validation
+- Security headers
+- CORS configuration
 
-### 2. Data Security
+### Recommended Additions
 
+- JWT authentication
+- Request signing
+- IP whitelisting
+- Audit logging
 - Encryption at rest
-- Secure communication
-- Data validation
 
-### 3. Monitoring & Logging
+## Scaling Strategy
 
-- Request/Response logging
-- Error tracking
-- Performance monitoring
-
-## Scalability
-
-### 1. Horizontal Scaling
+### Current
 
 - Stateless design
-- Load balancing support
-- Container orchestration ready
+- Basic rate limiting
+- Error handling
 
-### 2. Message Queue
+### Recommended
 
-- Asynchronous processing
-- Retry mechanisms
-- Dead letter queues
-
-### 3. Caching
-
-- Response caching
-- Rate limit tracking
-- Session management
-
-## Deployment Architecture
-
-### 1. Infrastructure
-
-- Container-based deployment
-- Kubernetes orchestration
-- CI/CD pipeline
-
-### 2. Monitoring
-
-- Health checks
-- Metrics collection
-- Alerting system
-
-### 3. Backup & Recovery
-
-- Database backups
-- Disaster recovery
-- High availability setup
-
-## Future Considerations
-
-### 1. Planned Improvements
-
-- Webhook support
-- Advanced analytics
-- A/B testing capabilities
-
-### 2. Scalability Enhancements
-
-- Multi-region support
-- Edge computing
-- Real-time analytics
-
-### 3. Integration Options
-
-- Additional notification providers
-- Custom notification templates
-- Advanced routing rules
+- Horizontal scaling with load balancer
+- Distributed rate limiting
+- Database sharding
+- Caching strategy
+- Queue-based processing
 
 ---
 
 <div align="center">
-  <p>Last updated: March 2024</p>
+  <p>Last updated: March 2025</p>
 </div>

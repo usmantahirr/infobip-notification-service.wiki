@@ -92,7 +92,7 @@ export const NotificationTypeSchema = z
     required_error: "Notification type is required",
     invalid_type_error: "Notification type must be either 'email' or 'sms'",
   })
-  .openapi("NotificationType")
+  .openapi("NotificationType");
 
 // Complex validation with custom rules
 export const RecipientSchema = z
@@ -103,14 +103,14 @@ export const RecipientSchema = z
   .refine(
     (val) => {
       if (val.includes("@")) {
-        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val);
       }
-      return /^\+?[1-9]\d{1,14}$/.test(val)
+      return /^\+?[1-9]\d{1,14}$/.test(val);
     },
     {
       message: "Invalid email or phone number format",
-    },
-  )
+    }
+  );
 ```
 
 This approach provides several benefits:
@@ -126,12 +126,12 @@ The service layer follows a clean architecture pattern, with clear separation of
 
 ```typescript
 export class NotificationService {
-  private emailService: EmailService
-  private smsService: SmsService
+  private emailService: EmailService;
+  private smsService: SmsService;
 
   constructor() {
-    this.emailService = new EmailService()
-    this.smsService = new SmsService()
+    this.emailService = new EmailService();
+    this.smsService = new SmsService();
   }
 
   async sendNotification(notification: Notification): Promise<AxiosResponse> {
@@ -139,21 +139,21 @@ export class NotificationService {
       if (notification.type === "email") {
         return await this.emailService.sendEmail(
           notification.recipient,
-          notification.subject || "Fidamy Notification",
+          notification.subject || "Notification Service",
           notification.message,
-          notification.file,
-        )
+          notification.file
+        );
       } else if (notification.type === "sms") {
         return await this.smsService.sendSms(
           notification.recipient,
-          notification.message,
-        )
+          notification.message
+        );
       } else {
-        throw new Error("Unsupported notification type")
+        throw new Error("Unsupported notification type");
       }
     } catch (error) {
-      logger.error(`Error sending notification: ${error}`)
-      throw error
+      logger.error(`Error sending notification: ${error}`);
+      throw error;
     }
   }
 }
@@ -175,22 +175,22 @@ export class AppError extends Error {
   constructor(
     message: string,
     public statusCode: number = 500,
-    public isOperational = true,
+    public isOperational = true
   ) {
-    super(message)
-    Object.setPrototypeOf(this, AppError.prototype)
+    super(message);
+    Object.setPrototypeOf(this, AppError.prototype);
   }
 }
 
 export class ValidationError extends AppError {
   constructor(message: string) {
-    super(message, 400)
+    super(message, 400);
   }
 }
 
 export class FileError extends AppError {
   constructor(message: string) {
-    super(message, 400)
+    super(message, 400);
   }
 }
 ```
@@ -209,14 +209,14 @@ Security is a top priority for any production service. I implemented several sec
 
 ```typescript
 // Security middleware setup
-app.use(helmet())
-app.use(cors())
+app.use(helmet());
+app.use(cors());
 app.use(
   rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
     max: 100, // limit each IP to 100 requests per windowMs
-  }),
-)
+  })
+);
 
 // File upload security
 const upload = multer({
@@ -230,14 +230,14 @@ const upload = multer({
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       "image/jpeg",
       "image/png",
-    ]
+    ];
     if (allowedTypes.includes(file.mimetype)) {
-      cb(null, true)
+      cb(null, true);
     } else {
-      cb(new Error("Invalid file type"))
+      cb(new Error("Invalid file type"));
     }
   },
-})
+});
 ```
 
 Security features implemented:
@@ -285,7 +285,7 @@ registry.registerPath({
       },
     },
   },
-})
+});
 ```
 
 Benefits of this approach:
@@ -315,14 +315,14 @@ const upload = multer({
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       "image/jpeg",
       "image/png",
-    ]
+    ];
     if (allowedTypes.includes(file.mimetype)) {
-      cb(null, true)
+      cb(null, true);
     } else {
-      cb(new Error("Invalid file type"))
+      cb(new Error("Invalid file type"));
     }
   },
-})
+});
 ```
 
 Solutions implemented:
@@ -343,7 +343,7 @@ const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 100, // limit each IP to 100 requests per windowMs
   message: "Too many requests from this IP, please try again later.",
-})
+});
 ```
 
 Features:
