@@ -1,5 +1,3 @@
-# API Documentation
-
 ## Overview
 
 The Infobip Notification Service provides RESTful APIs for sending email and SMS notifications. All endpoints require authentication using an API key.
