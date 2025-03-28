@@ -4,7 +4,7 @@
 
 ### What is the Infobip Notification Service?
 
-The Infobip Notification Service is a TypeScript-based service that provides a simple and secure way to send email and SMS notifications using Infobip's API. It handles rate limiting, validation, error handling, and logging out of the box.
+The Infobip Notification Service is a starter project that provides a simple and secure way to send email and SMS notifications using Infobip's API. It handles rate limiting, validation, error handling, and logging out of the box.
 
 ### What are the main features?
 
@@ -37,7 +37,7 @@ Planned features:
 
 ## Installation & Setup
 
-### How do I install the service?
+### How do I set up the service?
 
 1. Clone the repository:
 
@@ -92,28 +92,71 @@ REDIS_URL=redis://localhost:6379
 
 ### How do I send an email?
 
+Using curl:
+
+```bash
+curl -X POST http://localhost:3000/api/v1/notifications/email \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -d '{
+    "recipient": "user@example.com",
+    "subject": "Welcome",
+    "message": "Welcome to our platform!"
+  }'
+```
+
+Using JavaScript/TypeScript:
+
 ```javascript
-const { NotificationService } = require("infobip-notification-service");
+const response = await fetch(
+  "http://localhost:3000/api/v1/notifications/email",
+  {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer YOUR_API_KEY",
+    },
+    body: JSON.stringify({
+      recipient: "user@example.com",
+      subject: "Welcome",
+      message: "Welcome to our platform!",
+    }),
+  }
+);
 
-const client = new NotificationService({
-  apiKey: "YOUR_API_KEY",
-  baseUrl: "YOUR_BASE_URL",
-});
-
-await client.sendEmail({
-  recipient: "user@example.com",
-  subject: "Welcome",
-  message: "Welcome to our platform!",
-});
+const data = await response.json();
 ```
 
 ### How do I send an SMS?
 
+Using curl:
+
+```bash
+curl -X POST http://localhost:3000/api/v1/notifications/sms \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -d '{
+    "recipient": "+1234567890",
+    "message": "Your verification code is: 123456"
+  }'
+```
+
+Using JavaScript/TypeScript:
+
 ```javascript
-await client.sendSMS({
-  recipient: "+1234567890",
-  message: "Your verification code is: 123456",
+const response = await fetch("http://localhost:3000/api/v1/notifications/sms", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    Authorization: "Bearer YOUR_API_KEY",
+  },
+  body: JSON.stringify({
+    recipient: "+1234567890",
+    message: "Your verification code is: 123456",
+  }),
 });
+
+const data = await response.json();
 ```
 
 ### What are the rate limits?
