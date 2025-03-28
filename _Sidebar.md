@@ -18,9 +18,6 @@
 ## Support
 
 - [FAQ](FAQ)
-- [Troubleshooting Guide](Troubleshooting-Guide)
-- [Release Notes](Release-Notes)
-- [Changelog](CHANGELOG)
 
 ---
 
